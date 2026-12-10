@@ -6,6 +6,14 @@ export default {
     orders: '注文',
     restocking: '補充発注',
     finance: '財務',
+    reports: 'レポート',
+    mainNavigation: 'メインナビゲーション',
+    collapseSidebar: 'サイドバーを折りたたむ',
+    expandSidebar: 'サイドバーを展開',
+    groups: {
+      operations: 'オペレーション',
+      analytics: '分析'
+    },
     demandForecast: '需要予測',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
@@ -358,6 +366,43 @@ export default {
     dueDate: '期限',
     addTask: 'タスクを追加',
     noTasks: 'タスクがありません。上記からタスクを追加してください！'
+  },
+
+  // Purchase Orders
+  purchaseOrder: {
+    createPO: '発注書を作成',
+    viewPO: '発注書を表示',
+    createTitle: '発注書の作成',
+    viewTitle: '発注書の詳細',
+    sku: 'SKU',
+    shortage: '不足数',
+    units: '個',
+    poNumber: '発注書番号',
+    status: 'ステータス',
+    supplier: '仕入先名',
+    supplierPlaceholder: '仕入先名を入力...',
+    quantity: '数量',
+    unitCost: '単価',
+    total: '合計',
+    expectedDelivery: '納品予定日',
+    createdDate: '作成日',
+    notes: '備考',
+    noNotes: '備考なし',
+    optional: '任意',
+    submit: '発注書を作成',
+    submitting: '作成中...',
+    close: '閉じる',
+    loading: '発注書を読み込み中...',
+    loadFailed: '発注書の読み込みに失敗しました',
+    na: '該当なし',
+    errors: {
+      supplierRequired: '仕入先名は必須です',
+      quantityInvalid: '数量は1以上の整数で入力してください',
+      unitCostInvalid: '単価は0以上で入力してください',
+      dateRequired: '納品予定日は必須です',
+      datePast: '納品予定日に過去の日付は指定できません',
+      submitFailed: '発注書の作成に失敗しました'
+    }
   },
 
   // Language

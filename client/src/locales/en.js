@@ -6,6 +6,14 @@ export default {
     orders: 'Orders',
     restocking: 'Restocking',
     finance: 'Finance',
+    reports: 'Reports',
+    mainNavigation: 'Main navigation',
+    collapseSidebar: 'Collapse sidebar',
+    expandSidebar: 'Expand sidebar',
+    groups: {
+      operations: 'Operations',
+      analytics: 'Analytics'
+    },
     demandForecast: 'Demand Forecast',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
@@ -358,6 +366,43 @@ export default {
     dueDate: 'Due Date',
     addTask: 'Add Task',
     noTasks: 'No tasks yet. Add your first task above!'
+  },
+
+  // Purchase Orders
+  purchaseOrder: {
+    createPO: 'Create PO',
+    viewPO: 'View PO',
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order Details',
+    sku: 'SKU',
+    shortage: 'Shortage',
+    units: 'units',
+    poNumber: 'PO Number',
+    status: 'Status',
+    supplier: 'Supplier Name',
+    supplierPlaceholder: 'Enter supplier name...',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost',
+    total: 'Total',
+    expectedDelivery: 'Expected Delivery Date',
+    createdDate: 'Created Date',
+    notes: 'Notes',
+    noNotes: 'No notes',
+    optional: 'optional',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    close: 'Close',
+    loading: 'Loading purchase order...',
+    loadFailed: 'Failed to load purchase order',
+    na: 'N/A',
+    errors: {
+      supplierRequired: 'Supplier name is required',
+      quantityInvalid: 'Quantity must be a whole number greater than 0',
+      unitCostInvalid: 'Unit cost must be 0 or greater',
+      dateRequired: 'Expected delivery date is required',
+      datePast: 'Expected delivery date cannot be in the past',
+      submitFailed: 'Failed to create purchase order'
+    }
   },
 
   // Language
