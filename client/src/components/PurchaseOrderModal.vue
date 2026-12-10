@@ -46,11 +46,11 @@
                 </div>
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.unitCost') }}</div>
-                  <div class="info-value">{{ formatCurrency(purchaseOrder.unit_cost, currentCurrency) }}</div>
+                  <div class="info-value">{{ formatCurrencyWithDecimals(purchaseOrder.unit_cost, currentCurrency, 2) }}</div>
                 </div>
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.total') }}</div>
-                  <div class="info-value total">{{ formatCurrency(poTotal, currentCurrency) }}</div>
+                  <div class="info-value total">{{ formatCurrencyWithDecimals(poTotal, currentCurrency, 2) }}</div>
                 </div>
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.expectedDelivery') }}</div>
@@ -123,7 +123,7 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency } from '../utils/currency'
+import { formatCurrencyWithDecimals } from '../utils/currency'
 
 const getToday = () => {
   const d = new Date()
@@ -254,7 +254,7 @@ export default {
     }
 
     return {
-      t, currentCurrency, translateProductName, formatCurrency, formatDate,
+      t, currentCurrency, translateProductName, formatCurrencyWithDecimals, formatDate,
       today, form, errors, submitting, submitError, submit, close,
       purchaseOrder, loadingPO, loadError, shortage, poTotal
     }
