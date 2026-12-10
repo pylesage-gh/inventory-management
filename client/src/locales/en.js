@@ -4,7 +4,16 @@ export default {
     overview: 'Overview',
     inventory: 'Inventory',
     orders: 'Orders',
+    restocking: 'Restocking',
     finance: 'Finance',
+    reports: 'Reports',
+    mainNavigation: 'Main navigation',
+    collapseSidebar: 'Collapse sidebar',
+    expandSidebar: 'Expand sidebar',
+    groups: {
+      operations: 'Operations',
+      analytics: 'Analytics'
+    },
     demandForecast: 'Demand Forecast',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
@@ -198,8 +207,63 @@ export default {
     allMonths: 'All Months'
   },
 
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Choose a budget and place a restock order for the items with the highest demand gap.',
+    budget: 'Budget',
+    budgetSlider: 'Restocking budget',
+    recommendedTotal: 'Recommended Total',
+    remainingBudget: 'Remaining Budget',
+    itemsRecommended: 'Items Recommended',
+    fullyFunded: '{count} fully funded',
+    recommendations: 'Recommendations',
+    emptyTitle: 'No items fit this budget',
+    emptyDescription: 'Increase the budget to see restocking recommendations.',
+    table: {
+      sku: 'SKU',
+      item: 'Item',
+      trend: 'Trend',
+      demandGap: 'Demand Gap',
+      recommendedQty: 'Recommended Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time',
+      funding: 'Funding'
+    },
+    funded: {
+      full: 'Full',
+      partial: 'Partial'
+    },
+    days: '{count} days',
+    placeOrder: 'Place Order',
+    placingOrder: 'Placing order...',
+    loadError: 'Failed to load recommendations',
+    submitError: 'Failed to place order',
+    confirmation: {
+      title: 'Order submitted',
+      message: 'Order {orderNumber} has been submitted. Expected delivery: {date}.',
+      viewInOrders: 'View in Orders',
+      dismiss: 'Dismiss'
+    },
+    submittedOrders: {
+      title: 'Submitted Orders',
+      empty: 'No restocking orders have been submitted yet.',
+      loadError: 'Failed to load submitted orders',
+      orderNumber: 'Order Number',
+      submitted: 'Submitted',
+      items: 'Items',
+      totalCost: 'Total Cost',
+      leadTime: 'Lead Time',
+      expectedDelivery: 'Expected Delivery',
+      status: 'Status',
+      itemsCount: '{count} items'
+    }
+  },
+
   // Statuses
   status: {
+    submitted: 'Submitted',
     delivered: 'Delivered',
     shipped: 'Shipped',
     processing: 'Processing',
@@ -302,6 +366,43 @@ export default {
     dueDate: 'Due Date',
     addTask: 'Add Task',
     noTasks: 'No tasks yet. Add your first task above!'
+  },
+
+  // Purchase Orders
+  purchaseOrder: {
+    createPO: 'Create PO',
+    viewPO: 'View PO',
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order Details',
+    sku: 'SKU',
+    shortage: 'Shortage',
+    units: 'units',
+    poNumber: 'PO Number',
+    status: 'Status',
+    supplier: 'Supplier Name',
+    supplierPlaceholder: 'Enter supplier name...',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost',
+    total: 'Total',
+    expectedDelivery: 'Expected Delivery Date',
+    createdDate: 'Created Date',
+    notes: 'Notes',
+    noNotes: 'No notes',
+    optional: 'optional',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    close: 'Close',
+    loading: 'Loading purchase order...',
+    loadFailed: 'Failed to load purchase order',
+    na: 'N/A',
+    errors: {
+      supplierRequired: 'Supplier name is required',
+      quantityInvalid: 'Quantity must be a whole number greater than 0',
+      unitCostInvalid: 'Unit cost must be 0 or greater',
+      dateRequired: 'Expected delivery date is required',
+      datePast: 'Expected delivery date cannot be in the past',
+      submitFailed: 'Failed to create purchase order'
+    }
   },
 
   // Language

@@ -4,7 +4,16 @@ export default {
     overview: '概要',
     inventory: '在庫',
     orders: '注文',
+    restocking: '補充発注',
     finance: '財務',
+    reports: 'レポート',
+    mainNavigation: 'メインナビゲーション',
+    collapseSidebar: 'サイドバーを折りたたむ',
+    expandSidebar: 'サイドバーを展開',
+    groups: {
+      operations: 'オペレーション',
+      analytics: '分析'
+    },
     demandForecast: '需要予測',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
@@ -198,8 +207,63 @@ export default {
     allMonths: 'すべての月'
   },
 
+  // Restocking
+  restocking: {
+    title: '補充発注',
+    description: '予算を設定し、需要ギャップの大きい品目の補充発注を行います。',
+    budget: '予算',
+    budgetSlider: '補充予算',
+    recommendedTotal: '推奨合計',
+    remainingBudget: '残り予算',
+    itemsRecommended: '推奨品目数',
+    fullyFunded: '{count}件が全量充足',
+    recommendations: '推奨補充品目',
+    emptyTitle: 'この予算で購入できる品目はありません',
+    emptyDescription: '予算を増やすと補充の推奨が表示されます。',
+    table: {
+      sku: 'SKU',
+      item: '品目',
+      trend: 'トレンド',
+      demandGap: '需要ギャップ',
+      recommendedQty: '推奨数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム',
+      funding: '充足状況'
+    },
+    funded: {
+      full: '全量',
+      partial: '一部'
+    },
+    days: '{count}日',
+    placeOrder: '発注する',
+    placingOrder: '発注中...',
+    loadError: '推奨の読み込みに失敗しました',
+    submitError: '発注に失敗しました',
+    confirmation: {
+      title: '発注を受け付けました',
+      message: '注文 {orderNumber} を受け付けました。納品予定日: {date}',
+      viewInOrders: '注文を表示',
+      dismiss: '閉じる'
+    },
+    submittedOrders: {
+      title: '送信済み補充発注',
+      empty: '送信済みの補充発注はまだありません。',
+      loadError: '送信済み発注の読み込みに失敗しました',
+      orderNumber: '注文番号',
+      submitted: '送信日',
+      items: '品目',
+      totalCost: '合計金額',
+      leadTime: 'リードタイム',
+      expectedDelivery: '納品予定日',
+      status: 'ステータス',
+      itemsCount: '{count}品目'
+    }
+  },
+
   // Statuses
   status: {
+    submitted: '送信済み',
     delivered: '配達済み',
     shipped: '出荷済み',
     processing: '処理中',
@@ -302,6 +366,43 @@ export default {
     dueDate: '期限',
     addTask: 'タスクを追加',
     noTasks: 'タスクがありません。上記からタスクを追加してください！'
+  },
+
+  // Purchase Orders
+  purchaseOrder: {
+    createPO: '発注書を作成',
+    viewPO: '発注書を表示',
+    createTitle: '発注書の作成',
+    viewTitle: '発注書の詳細',
+    sku: 'SKU',
+    shortage: '不足数',
+    units: '個',
+    poNumber: '発注書番号',
+    status: 'ステータス',
+    supplier: '仕入先名',
+    supplierPlaceholder: '仕入先名を入力...',
+    quantity: '数量',
+    unitCost: '単価',
+    total: '合計',
+    expectedDelivery: '納品予定日',
+    createdDate: '作成日',
+    notes: '備考',
+    noNotes: '備考なし',
+    optional: '任意',
+    submit: '発注書を作成',
+    submitting: '作成中...',
+    close: '閉じる',
+    loading: '発注書を読み込み中...',
+    loadFailed: '発注書の読み込みに失敗しました',
+    na: '該当なし',
+    errors: {
+      supplierRequired: '仕入先名は必須です',
+      quantityInvalid: '数量は1以上の整数で入力してください',
+      unitCostInvalid: '単価は0以上で入力してください',
+      dateRequired: '納品予定日は必須です',
+      datePast: '納品予定日に過去の日付は指定できません',
+      submitFailed: '発注書の作成に失敗しました'
+    }
   },
 
   // Language
