@@ -13,6 +13,7 @@ const groups = [
   { id: 'operations', label: 'nav.groups.operations', items: [
     { to: '/inventory', key: 'nav.inventory', icon: 'inventory' },
     { to: '/orders', key: 'nav.orders', icon: 'orders' },
+    { to: '/backlog', key: 'nav.backlog', icon: 'alert' },
     { to: '/restocking', key: 'nav.restocking', icon: 'truck' }
   ] },
   { id: 'analytics', label: 'nav.groups.analytics', items: [

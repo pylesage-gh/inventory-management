@@ -159,6 +159,7 @@
         <div class="card chart-card full-width">
           <div class="card-header">
             <h3 class="card-title">{{ t('dashboard.inventoryShortages.title') }} ({{ backlogItems.length }})</h3>
+            <span v-if="hasActiveFilters" class="filters-note">{{ t('views.dashboard.backlogFiltersNote') }}</span>
           </div>
           <div v-if="backlogItems.length === 0" class="no-backlog">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="success-icon">
@@ -203,7 +204,7 @@
                     </span>
                   </td>
                   <td>
-                    <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b', fontWeight: 600 }">
+                    <span :class="['days-delayed', { critical: item.days_delayed > 7 }]">
                       {{ item.days_delayed }} {{ t('dashboard.inventoryShortages.days') }}
                     </span>
                   </td>
@@ -347,6 +348,7 @@ export default {
       selectedLocation,
       selectedCategory,
       selectedStatus,
+      hasActiveFilters,
       getCurrentFilters
     } = useFilters()
 
@@ -562,16 +564,9 @@ export default {
 
     const allBacklogItems = ref([])
 
-    // Filter backlog based on inventory filters
-    const backlogItems = computed(() => {
-      if (selectedLocation.value === 'all' && selectedCategory.value === 'all') {
-        return allBacklogItems.value
-      }
-
-      // Get SKUs of items that match the filters
-      const validSkus = new Set(inventoryItems.value.map(item => item.sku))
-      return allBacklogItems.value.filter(b => validSkus.has(b.item_sku))
-    })
+    // Backlog items have no warehouse or category, and /api/backlog is unfiltered,
+    // so the global filters never apply to them.
+    const backlogItems = computed(() => allBacklogItems.value)
 
     let latestRequestId = 0
 
@@ -718,6 +713,7 @@ export default {
       maxOrderCount,
       topProducts,
       backlogItems,
+      hasActiveFilters,
       calculatePercentage,
       getCircleSegment,
       getStockBadge,
@@ -1152,6 +1148,14 @@ export default {
 }
 
 .backlog-row { cursor: pointer; }
+
+.days-delayed { color: var(--color-warning); font-weight: 600; }
+.days-delayed.critical { color: var(--color-danger); }
+
+.filters-note {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
 
 .row-link {
   background: none;

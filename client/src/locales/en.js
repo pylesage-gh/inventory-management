@@ -7,6 +7,7 @@ export default {
     restocking: 'Restocking',
     finance: 'Finance',
     reports: 'Reports',
+    backlog: 'Backlog',
     mainNavigation: 'Main navigation',
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
@@ -523,7 +524,8 @@ export default {
   // View-specific strings
   views: {
     dashboard: {
-      actions: 'Actions'
+      actions: 'Actions',
+      backlogFiltersNote: "Filters don't apply to backlog items"
     },
     spending: {
       transactionDetails: 'Transaction Details'
@@ -546,7 +548,9 @@ export default {
       daysDelayed: 'Days Delayed',
       priority: 'Priority',
       unitsShort: 'units short',
-      days: 'days'
+      days: 'days',
+      critical: 'Critical',
+      filtersNote: "Filters don't apply to backlog items"
     }
   },
 

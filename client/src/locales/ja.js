@@ -7,6 +7,7 @@ export default {
     restocking: '補充発注',
     finance: '財務',
     reports: 'レポート',
+    backlog: 'バックログ',
     mainNavigation: 'メインナビゲーション',
     collapseSidebar: 'サイドバーを折りたたむ',
     expandSidebar: 'サイドバーを展開',
@@ -523,7 +524,8 @@ export default {
   // View-specific strings
   views: {
     dashboard: {
-      actions: '操作'
+      actions: '操作',
+      backlogFiltersNote: 'フィルターはバックログ項目には適用されません'
     },
     spending: {
       transactionDetails: '取引の詳細'
@@ -546,7 +548,9 @@ export default {
       daysDelayed: '遅延日数',
       priority: '優先度',
       unitsShort: '個不足',
-      days: '日'
+      days: '日',
+      critical: '緊急',
+      filtersNote: 'フィルターはバックログ項目には適用されません'
     }
   },
 
