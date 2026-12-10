@@ -1,129 +1,151 @@
 <template>
-  <Teleport to="body">
-    <Transition name="modal">
-      <div v-if="isOpen" class="modal-overlay" @click="close">
-        <div class="modal-container tasks-modal-container" @click.stop>
-          <div class="modal-header">
-            <h3 class="modal-title">{{ t('tasks.title') }}</h3>
-            <button class="close-button" @click="close">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
+  <BaseModal
+    :show="Boolean(isOpen)"
+    :title="t('tasks.title')"
+    max-width="900px"
+    variant="tasks"
+    @close="close"
+  >
+      <div class="modal-body">
+        <!-- Add Task Form -->
+        <div class="task-form">
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="task-title">{{ t('tasks.taskTitle') }}</label>
+              <input
+                id="task-title"
+                v-model="newTask.title"
+                type="text"
+                maxlength="200"
+                :placeholder="t('tasks.taskTitlePlaceholder')"
+                class="task-input"
+                @keyup.enter="handleAddTask"
+              />
+            </div>
           </div>
 
-          <div class="modal-body">
-            <!-- Add Task Form -->
-            <div class="task-form">
-              <div class="form-row">
-                <div class="form-group flex-1">
-                  <label for="task-title">{{ t('tasks.taskTitle') }}</label>
-                  <input
-                    id="task-title"
-                    v-model="newTask.title"
-                    type="text"
-                    :placeholder="t('tasks.taskTitlePlaceholder')"
-                    class="task-input"
-                    @keyup.enter="handleAddTask"
-                  />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="task-priority">{{ t('tasks.priority') }}</label>
-                  <select
-                    id="task-priority"
-                    v-model="newTask.priority"
-                    class="task-select"
-                  >
-                    <option value="high">{{ t('priority.high') }}</option>
-                    <option value="medium">{{ t('priority.medium') }}</option>
-                    <option value="low">{{ t('priority.low') }}</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label for="task-due-date">{{ t('tasks.dueDate') }}</label>
-                  <input
-                    id="task-due-date"
-                    v-model="newTask.dueDate"
-                    type="date"
-                    class="task-input"
-                  />
-                </div>
-
-                <div class="form-group-btn">
-                  <button @click="handleAddTask" class="task-add-btn" :disabled="!newTask.title.trim() || !newTask.dueDate">
-                    {{ t('tasks.addTask') }}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="tasks-divider"></div>
-
-            <!-- Tasks List -->
-            <div v-if="sortedTasks.length === 0" class="no-tasks">
-              {{ t('tasks.noTasks') }}
-            </div>
-
-            <div v-else class="tasks-list">
-              <div
-                v-for="task in sortedTasks"
-                :key="task.id"
-                class="task-item"
-                :class="[`priority-${task.priority}`, { completed: task.status === 'completed' }]"
+          <div class="form-row">
+            <div class="form-group">
+              <label for="task-priority">{{ t('tasks.priority') }}</label>
+              <select
+                id="task-priority"
+                v-model="newTask.priority"
+                class="task-select"
               >
-                <div class="task-header">
-                  <div class="task-check-title">
-                    <input
-                      type="checkbox"
-                      :checked="task.status === 'completed'"
-                      @change="$emit('toggle-task', task.id)"
-                      class="task-checkbox"
-                    />
-                    <span class="task-title" @click="$emit('toggle-task', task.id)">{{ task.title }}</span>
-                  </div>
-                  <button @click="$emit('delete-task', task.id)" class="task-delete-btn" title="Delete task">
-                    ×
-                  </button>
-                </div>
+                <option value="high">{{ t('priority.high') }}</option>
+                <option value="medium">{{ t('priority.medium') }}</option>
+                <option value="low">{{ t('priority.low') }}</option>
+              </select>
+            </div>
 
-                <div class="task-footer">
-                  <span class="priority-badge" :class="task.priority">
-                    {{ translatePriority(task.priority) }}
-                  </span>
-                  <div class="task-due-date">
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                      <rect x="2" y="3" width="10" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/>
-                      <path d="M4.5 1.5V4.5M9.5 1.5V4.5M2 6H12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                    </svg>
-                    {{ formatDueDate(task.dueDate) }}
-                  </div>
-                  <span class="status-badge" :class="getStatusClass(task.dueDate, task.status)">
-                    {{ getStatusText(task.dueDate, task.status) }}
-                  </span>
-                </div>
-              </div>
+            <div class="form-group">
+              <label for="task-due-date">{{ t('tasks.dueDate') }}</label>
+              <input
+                id="task-due-date"
+                v-model="newTask.dueDate"
+                type="date"
+                class="task-input"
+              />
+            </div>
+
+            <div class="form-group-btn">
+              <button @click="handleAddTask" class="task-add-btn" :disabled="!newTask.title.trim() || !newTask.dueDate">
+                {{ t('tasks.addTask') }}
+              </button>
             </div>
           </div>
+        </div>
 
-          <div class="modal-footer">
-            <button class="btn-secondary" @click="close">{{ t('profileDetails.close') }}</button>
+        <div class="tasks-divider"></div>
+
+        <!-- Tasks List -->
+        <div v-if="error" class="task-error" role="alert">{{ error }}</div>
+
+        <div v-if="sortedTasks.length === 0" class="no-tasks">
+          {{ t('tasks.noTasks') }}
+        </div>
+
+        <div v-else class="tasks-list">
+          <div
+            v-for="task in sortedTasks"
+            :key="task.id"
+            class="task-item"
+            :class="[`priority-${task.priority}`, { completed: task.status === 'completed' }]"
+          >
+            <div class="task-header">
+              <label class="task-check-title">
+                <input
+                  type="checkbox"
+                  :checked="task.status === 'completed'"
+                  @change="$emit('toggle-task', task.id)"
+                  class="task-checkbox"
+                />
+                <span class="task-title">{{ task.title }}</span>
+              </label>
+              <button
+                type="button"
+                @click="requestDelete(task.id)"
+                class="task-delete-btn"
+                :title="t('tasks.deleteTask')"
+                :aria-label="`${t('tasks.deleteTask')}: ${task.title}`"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+
+            <div class="task-footer">
+              <span class="priority-badge" :class="task.priority">
+                {{ translatePriority(task.priority) }}
+              </span>
+              <div class="task-due-date">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <rect x="2" y="3" width="10" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/>
+                  <path d="M4.5 1.5V4.5M9.5 1.5V4.5M2 6H12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                </svg>
+                {{ formatDueDate(task.dueDate) }}
+              </div>
+              <span class="status-badge" :class="getStatusClass(task.dueDate, task.status)">
+                {{ getStatusText(task.dueDate, task.status) }}
+              </span>
+            </div>
           </div>
         </div>
       </div>
-    </Transition>
-  </Teleport>
+
+      <div v-if="pending" class="undo-bar" role="status">
+        <span>{{ t('tasks.deleted') }}</span>
+        <button type="button" class="undo-btn" @click="undoDelete">{{ t('tasks.undo') }}</button>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" @click="close">{{ t('common.close') }}</button>
+      </div>
+  </BaseModal>
 </template>
 
 <script>
-import { ref, computed } from 'vue'
+import BaseModal from './BaseModal.vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from '../composables/useI18n'
+import { formatDate } from '../utils/date'
+
+const UNDO_MS = 5000
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// Days from today (local) to a YYYY-MM-DD date; null if not a valid date
+const daysUntil = (value) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ''))
+  if (!m) return null
+  const due = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  if (isNaN(due)) return null
+  const now = new Date()
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((due - today) / DAY_MS)
+}
 
 export default {
   name: 'TasksModal',
+  components: { BaseModal },
   props: {
     isOpen: {
       type: Boolean,
@@ -132,33 +154,85 @@ export default {
     tasks: {
       type: Array,
       default: () => []
+    },
+    error: {
+      type: String,
+      default: ''
     }
   },
   emits: ['close', 'add-task', 'delete-task', 'toggle-task'],
   setup(props, { emit }) {
-    const { t, currentLocale } = useI18n()
+    const { t } = useI18n()
     const newTask = ref({
       title: '',
       priority: 'medium',
       dueDate: ''
     })
+    const lastSubmitted = ref(null)
+    const hiddenIds = ref([])
+    const pending = ref(null)
+    let pendingTimer = null
 
-    const sortedTasks = computed(() => {
-      // Don't sort - just return tasks in their current order (newest first)
-      return [...props.tasks]
+    const sortedTasks = computed(() =>
+      props.tasks.filter(task => !hiddenIds.value.includes(task.id))
+    )
+
+    const commitDelete = () => {
+      if (!pending.value) return
+      clearTimeout(pendingTimer)
+      const id = pending.value
+      pending.value = null
+      emit('delete-task', id)
+    }
+
+    const requestDelete = (id) => {
+      commitDelete()
+      hiddenIds.value.push(id)
+      pending.value = id
+      pendingTimer = setTimeout(commitDelete, UNDO_MS)
+    }
+
+    const undoDelete = () => {
+      if (!pending.value) return
+      clearTimeout(pendingTimer)
+      hiddenIds.value = hiddenIds.value.filter(id => id !== pending.value)
+      pending.value = null
+    }
+
+    // Drop hidden ids once the parent has removed the task
+    watch(() => props.tasks, (list) => {
+      hiddenIds.value = hiddenIds.value.filter(id =>
+        id === pending.value || list.some(task => task.id === id)
+      )
+      lastSubmitted.value = null
+    })
+
+    // On failure, bring back tasks whose delete failed and restore the add form
+    watch(() => props.error, (msg) => {
+      if (!msg) return
+      hiddenIds.value = hiddenIds.value.filter(id => id === pending.value)
+      if (lastSubmitted.value && !newTask.value.title) {
+        newTask.value = { ...lastSubmitted.value }
+      }
+      lastSubmitted.value = null
     })
 
     const close = () => {
+      commitDelete()
       emit('close')
     }
 
+    onBeforeUnmount(commitDelete)
+
     const handleAddTask = () => {
       if (newTask.value.title.trim() && newTask.value.dueDate) {
-        emit('add-task', {
+        const payload = {
           title: newTask.value.title.trim(),
           priority: newTask.value.priority,
           dueDate: newTask.value.dueDate
-        })
+        }
+        lastSubmitted.value = { ...payload }
+        emit('add-task', payload)
         newTask.value = {
           title: '',
           priority: 'medium',
@@ -168,56 +242,38 @@ export default {
     }
 
     const formatDueDate = (dateString) => {
-      const date = new Date(dateString)
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const dueDate = new Date(date)
-      dueDate.setHours(0, 0, 0, 0)
+      const diffDays = daysUntil(dateString)
+      if (diffDays === null) return formatDate(dateString)
 
-      const diffTime = dueDate - today
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      if (diffDays === 0) return t('tasks.today')
+      if (diffDays === 1) return t('tasks.tomorrow')
+      if (diffDays === -1) return t('tasks.yesterday')
+      if (diffDays < 0) return t('tasks.daysAgo', { count: Math.abs(diffDays) })
+      if (diffDays < 7) return t('tasks.inDays', { count: diffDays })
 
-      const isJapanese = currentLocale.value === 'ja'
-
-      if (diffDays === 0) return isJapanese ? '今日' : 'today'
-      if (diffDays === 1) return isJapanese ? '明日' : 'tomorrow'
-      if (diffDays === -1) return isJapanese ? '昨日' : 'yesterday'
-      if (diffDays < 0) return isJapanese ? `${Math.abs(diffDays)}日前` : `${Math.abs(diffDays)} days ago`
-      if (diffDays < 7) return isJapanese ? `${diffDays}日後` : `in ${diffDays} days`
-
-      const locale = isJapanese ? 'ja-JP' : 'en-US'
-      return date.toLocaleDateString(locale, {
+      const sameYear = String(dateString).slice(0, 4) === String(new Date().getFullYear())
+      return formatDate(dateString, {
         month: 'short',
         day: 'numeric',
-        year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined
+        year: sameYear ? undefined : 'numeric'
       })
     }
 
     const getStatusClass = (dueDate, status) => {
       if (status === 'completed') return 'completed'
-
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const due = new Date(dueDate)
-      due.setHours(0, 0, 0, 0)
-
-      const diffTime = due - today
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-
+      const diffDays = daysUntil(dueDate)
+      if (diffDays === null) return 'upcoming'
       if (diffDays < 0) return 'overdue'
       if (diffDays <= 1) return 'urgent'
       return 'upcoming'
     }
 
     const getStatusText = (dueDate, status) => {
-      const isJapanese = currentLocale.value === 'ja'
-
-      if (status === 'completed') return isJapanese ? '完了' : 'Completed'
-
       const statusClass = getStatusClass(dueDate, status)
-      if (statusClass === 'overdue') return isJapanese ? '期限超過' : 'Overdue'
-      if (statusClass === 'urgent') return isJapanese ? 'もうすぐ期限' : 'Due Soon'
-      return isJapanese ? '予定' : 'Upcoming'
+      if (statusClass === 'completed') return t('tasks.statusCompleted')
+      if (statusClass === 'overdue') return t('tasks.statusOverdue')
+      if (statusClass === 'urgent') return t('tasks.statusDueSoon')
+      return t('tasks.statusUpcoming')
     }
 
     const translatePriority = (priority) => {
@@ -233,8 +289,11 @@ export default {
       t,
       newTask,
       sortedTasks,
+      pending,
       close,
       handleAddTask,
+      requestDelete,
+      undoDelete,
       formatDueDate,
       getStatusClass,
       getStatusText,
@@ -245,67 +304,6 @@ export default {
 </script>
 
 <style scoped>
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-container {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  width: 90%;
-  max-width: 700px;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.tasks-modal-container {
-  max-width: 900px;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-6) var(--space-8);
-  border-bottom: 2px solid var(--color-border);
-}
-
-.modal-title {
-  font-size: var(--text-xl);
-  font-weight: 600;
-  color: var(--color-text);
-  margin: 0;
-}
-
-.close-button {
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: var(--space-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
-}
-
-.close-button:hover {
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-}
-
 .modal-body {
   padding: var(--space-8);
   overflow-y: auto;
@@ -528,6 +526,37 @@ label {
   transform: scale(1.1);
 }
 
+.task-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.undo-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 var(--space-8) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-text);
+  color: var(--color-surface);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.undo-btn {
+  background: none;
+  border: none;
+  color: var(--color-surface);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .task-footer {
   display: flex;
   align-items: center;
@@ -598,24 +627,4 @@ label {
   color: #065f46;
 }
 
-/* Modal transitions */
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.modal-enter-active .modal-container,
-.modal-leave-active .modal-container {
-  transition: transform 0.3s ease;
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-
-.modal-enter-from .modal-container,
-.modal-leave-to .modal-container {
-  transform: scale(0.9);
-}
 </style>

@@ -155,8 +155,9 @@ def get_item(item_id: str):
 ### CORS Configuration
 
 **Development:**
-- Allow all origins during development (`allow_origins=["*"]`)
-- Useful for frontend dev server on different port
+- Only the Vite dev server (`http://localhost:3000`, `http://127.0.0.1:3000`) is allowed by default
+- Override with a comma-separated `ALLOWED_ORIGINS` env var; never reintroduce `"*"` (any website could call the local API)
+- The server binds to `127.0.0.1`; set `HOST=0.0.0.0` only to deliberately expose it on the network
 
 **Production:**
 - Restrict to specific origins only
@@ -272,7 +273,7 @@ server/
 
 **Current State:**
 - No authentication (demo only)
-- CORS allows all origins
+- CORS restricted to the local frontend origin
 - No rate limiting
 - No input validation beyond types
 - Suitable for local development only

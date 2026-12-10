@@ -365,7 +365,22 @@ export default {
     priority: '優先度',
     dueDate: '期限',
     addTask: 'タスクを追加',
-    noTasks: 'タスクがありません。上記からタスクを追加してください！'
+    noTasks: 'タスクがありません。上記からタスクを追加してください！',
+    deleteTask: 'タスクを削除',
+    deleted: 'タスクを削除しました',
+    undo: '元に戻す',
+    today: '今日',
+    tomorrow: '明日',
+    yesterday: '昨日',
+    daysAgo: '{count}日前',
+    inDays: '{count}日後',
+    statusCompleted: '完了',
+    statusOverdue: '期限超過',
+    statusDueSoon: 'もうすぐ期限',
+    statusUpcoming: '予定',
+    errorAdd: 'タスクを追加できませんでした。もう一度お試しください。',
+    errorToggle: 'タスクを更新できませんでした。もう一度お試しください。',
+    errorDelete: 'タスクを削除できませんでした。もう一度お試しください。'
   },
 
   // Purchase Orders
@@ -410,6 +425,129 @@ export default {
     english: 'English',
     japanese: '日本語',
     selectLanguage: '言語を選択'
+  },
+
+  // Detail modals
+  detailModals: {
+    na: '該当なし',
+    sku: 'SKU',
+    units: '{count}個',
+    days: '{count}日',
+    category: 'カテゴリ',
+    warehouse: '倉庫',
+    status: 'ステータス',
+    backlog: {
+      title: '在庫不足の詳細',
+      priority: '優先度: {priority}',
+      shortageAmount: '不足数',
+      daysDelayed: '遅延日数',
+      orderId: '注文ID',
+      itemSku: '商品SKU',
+      quantityNeeded: '必要数量',
+      quantityAvailable: '利用可能数量',
+      expectedDate: '入荷予定日',
+      backordered: '入荷待ち'
+    },
+    inventory: {
+      title: '在庫品目の詳細',
+      quantityOnHand: '手持ち数量',
+      stockLevel: '在庫レベル',
+      vsReorder: '発注点比',
+      location: '保管場所',
+      reorderPoint: '発注点',
+      unitsRemaining: '残数',
+      unitCost: '単価',
+      totalValue: '総額'
+    },
+    product: {
+      title: '製品の詳細',
+      unitsOrdered: '注文数量',
+      totalRevenue: '総売上',
+      currentStock: '現在の在庫',
+      reorderPoint: '発注点',
+      firstOrderDate: '初回注文日',
+      stockStatus: '在庫状況',
+      outOfStock: '在庫切れ'
+    },
+    cost: {
+      title: '{month}のコスト内訳',
+      totalCosts: '総コスト',
+      procurement: '調達',
+      operational: '運営',
+      labor: '人件費',
+      overhead: '間接費',
+      ofTotal: '全体の{percent}%'
+    }
+  },
+
+  // Reports
+  reports: {
+    title: 'パフォーマンスレポート',
+    subtitle: '四半期ごとの業績指標と月次トレンドを表示します',
+    loadError: 'レポートの読み込みに失敗しました。もう一度お試しください。',
+    empty: '選択した条件に一致する注文がありません。',
+    quarterly: {
+      title: '四半期別パフォーマンス',
+      quarter: '四半期',
+      totalOrders: '総注文数',
+      totalRevenue: '総売上',
+      avgOrderValue: '平均注文額',
+      fulfillmentRate: '出荷完了率'
+    },
+    trend: {
+      title: '月次売上推移',
+      chartLabel: '月次売上の棒グラフ: {summary}'
+    },
+    mom: {
+      title: '前月比分析',
+      month: '月',
+      orders: '注文数',
+      revenue: '売上',
+      change: '増減額',
+      growthRate: '成長率'
+    },
+    stats: {
+      totalRevenue: '総売上(選択期間)',
+      avgMonthlyRevenue: '月平均売上',
+      totalOrders: '総注文数(選択期間)',
+      bestQuarter: '最高業績の四半期'
+    }
+  },
+
+  // Errors
+  errors: {
+    loadFailed: 'データを読み込めませんでした。接続を確認して、もう一度お試しください。',
+    retry: '再試行'
+  },
+
+  // View-specific strings
+  views: {
+    dashboard: {
+      actions: '操作'
+    },
+    spending: {
+      transactionDetails: '取引の詳細'
+    },
+    backlog: {
+      title: 'バックログ管理',
+      description: '在庫不足を追跡して解消します',
+      highPriority: '優先度: 高',
+      mediumPriority: '優先度: 中',
+      lowPriority: '優先度: 低',
+      totalItems: 'バックログ合計',
+      items: 'バックログ一覧',
+      empty: 'バックログはありません - すべての注文を履行できます！',
+      orderId: '注文ID',
+      sku: 'SKU',
+      itemName: '品目名',
+      quantityNeeded: '必要数量',
+      quantityAvailable: '利用可能数量',
+      shortage: '不足',
+      daysDelayed: '遅延日数',
+      priority: '優先度',
+      unitsShort: '個不足',
+      days: '日'
+    }
   },
 
   // Common

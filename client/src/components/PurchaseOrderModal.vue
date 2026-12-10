@@ -1,125 +1,113 @@
 <template>
-  <Teleport to="body">
-    <Transition name="modal">
-      <div v-if="isOpen && backlogItem" class="modal-overlay" @click="close">
-        <div class="modal-container" @click.stop>
-          <div class="modal-header">
-            <h3 class="modal-title">
-              {{ mode === 'view' ? t('purchaseOrder.viewTitle') : t('purchaseOrder.createTitle') }}
-            </h3>
-            <button class="close-button" @click="close" :aria-label="t('purchaseOrder.close')">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="modal-body">
-            <div class="item-context">
-              <div class="item-name">{{ translateProductName(backlogItem.item_name) }}</div>
-              <div class="item-meta">
-                <span>{{ t('purchaseOrder.sku') }}: <span class="mono">{{ backlogItem.item_sku }}</span></span>
-                <span>{{ t('purchaseOrder.shortage') }}: <strong class="danger-text">{{ shortage }} {{ t('purchaseOrder.units') }}</strong></span>
-              </div>
-            </div>
-
-            <!-- View mode -->
-            <template v-if="mode === 'view'">
-              <div v-if="loadingPO" class="state-message">{{ t('purchaseOrder.loading') }}</div>
-              <div v-else-if="loadError" class="error-message">{{ loadError }}</div>
-              <div v-else-if="purchaseOrder" class="info-grid">
-                <div class="info-item">
-                  <div class="info-label">{{ t('purchaseOrder.poNumber') }}</div>
-                  <div class="info-value mono">{{ purchaseOrder.id }}</div>
-                </div>
-                <div class="info-item">
-                  <div class="info-label">{{ t('purchaseOrder.status') }}</div>
-                  <div class="info-value"><span class="badge">{{ purchaseOrder.status }}</span></div>
-                </div>
-                <div class="info-item">
-                  <div class="info-label">{{ t('purchaseOrder.supplier') }}</div>
-                  <div class="info-value">{{ purchaseOrder.supplier_name }}</div>
-                </div>
-                <div class="info-item">
-                  <div class="info-label">{{ t('purchaseOrder.quantity') }}</div>
-                  <div class="info-value">{{ purchaseOrder.quantity }} {{ t('purchaseOrder.units') }}</div>
-                </div>
-                <div class="info-item">
-                  <div class="info-label">{{ t('purchaseOrder.unitCost') }}</div>
-                  <div class="info-value">{{ formatCurrencyWithDecimals(purchaseOrder.unit_cost, currentCurrency, 2) }}</div>
-                </div>
-                <div class="info-item">
-                  <div class="info-label">{{ t('purchaseOrder.total') }}</div>
-                  <div class="info-value total">{{ formatCurrencyWithDecimals(poTotal, currentCurrency, 2) }}</div>
-                </div>
-                <div class="info-item">
-                  <div class="info-label">{{ t('purchaseOrder.expectedDelivery') }}</div>
-                  <div class="info-value">{{ formatDate(purchaseOrder.expected_delivery_date) }}</div>
-                </div>
-                <div class="info-item">
-                  <div class="info-label">{{ t('purchaseOrder.createdDate') }}</div>
-                  <div class="info-value">{{ formatDate(purchaseOrder.created_date) }}</div>
-                </div>
-                <div class="info-item full-width">
-                  <div class="info-label">{{ t('purchaseOrder.notes') }}</div>
-                  <div class="info-value">{{ purchaseOrder.notes || t('purchaseOrder.noNotes') }}</div>
-                </div>
-              </div>
-            </template>
-
-            <!-- Create mode -->
-            <form v-else id="po-form" class="po-form" novalidate @submit.prevent="submit">
-              <div class="form-group">
-                <label class="form-label" for="po-supplier">{{ t('purchaseOrder.supplier') }}</label>
-                <input id="po-supplier" v-model="form.supplier_name" class="form-input" type="text"
-                  :class="{ invalid: errors.supplier_name }" :placeholder="t('purchaseOrder.supplierPlaceholder')" />
-                <span v-if="errors.supplier_name" class="field-error">{{ errors.supplier_name }}</span>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label" for="po-quantity">{{ t('purchaseOrder.quantity') }}</label>
-                  <input id="po-quantity" v-model.number="form.quantity" class="form-input" type="number" min="1" step="1"
-                    :class="{ invalid: errors.quantity }" />
-                  <span v-if="errors.quantity" class="field-error">{{ errors.quantity }}</span>
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="po-cost">{{ t('purchaseOrder.unitCost') }}</label>
-                  <input id="po-cost" v-model.number="form.unit_cost" class="form-input" type="number" min="0" step="0.01"
-                    :class="{ invalid: errors.unit_cost }" />
-                  <span v-if="errors.unit_cost" class="field-error">{{ errors.unit_cost }}</span>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="po-date">{{ t('purchaseOrder.expectedDelivery') }}</label>
-                <input id="po-date" v-model="form.expected_delivery_date" class="form-input" type="date" :min="today"
-                  :class="{ invalid: errors.expected_delivery_date }" />
-                <span v-if="errors.expected_delivery_date" class="field-error">{{ errors.expected_delivery_date }}</span>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="po-notes">{{ t('purchaseOrder.notes') }} <span class="optional">({{ t('purchaseOrder.optional') }})</span></label>
-                <textarea id="po-notes" v-model="form.notes" class="form-input" rows="3"></textarea>
-              </div>
-
-              <div v-if="submitError" class="error-message">{{ submitError }}</div>
-            </form>
-          </div>
-
-          <div class="modal-footer">
-            <button class="btn-secondary" type="button" @click="close">{{ t('purchaseOrder.close') }}</button>
-            <button v-if="mode !== 'view'" class="btn-primary" type="submit" form="po-form" :disabled="submitting">
-              {{ submitting ? t('purchaseOrder.submitting') : t('purchaseOrder.submit') }}
-            </button>
+  <BaseModal
+    :show="Boolean(isOpen && backlogItem)"
+    :title="mode === 'view' ? t('purchaseOrder.viewTitle') : t('purchaseOrder.createTitle')"
+    @close="close"
+  >
+      <div class="modal-body">
+        <div class="item-context">
+          <div class="item-name">{{ translateProductName(backlogItem.item_name) }}</div>
+          <div class="item-meta">
+            <span>{{ t('purchaseOrder.sku') }}: <span class="mono">{{ backlogItem.item_sku }}</span></span>
+            <span>{{ t('purchaseOrder.shortage') }}: <strong class="danger-text">{{ shortage }} {{ t('purchaseOrder.units') }}</strong></span>
           </div>
         </div>
+
+        <!-- View mode -->
+        <template v-if="mode === 'view'">
+          <div v-if="loadingPO" class="state-message">{{ t('purchaseOrder.loading') }}</div>
+          <div v-else-if="loadError" class="error-message">{{ loadError }}</div>
+          <div v-else-if="purchaseOrder" class="info-grid">
+            <div class="info-item">
+              <div class="info-label">{{ t('purchaseOrder.poNumber') }}</div>
+              <div class="info-value mono">{{ purchaseOrder.id }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('purchaseOrder.status') }}</div>
+              <div class="info-value"><span class="badge">{{ purchaseOrder.status }}</span></div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('purchaseOrder.supplier') }}</div>
+              <div class="info-value">{{ purchaseOrder.supplier_name }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('purchaseOrder.quantity') }}</div>
+              <div class="info-value">{{ purchaseOrder.quantity }} {{ t('purchaseOrder.units') }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('purchaseOrder.unitCost') }}</div>
+              <div class="info-value">{{ formatCurrencyWithDecimals(purchaseOrder.unit_cost, currentCurrency, 2) }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('purchaseOrder.total') }}</div>
+              <div class="info-value total">{{ formatCurrencyWithDecimals(poTotal, currentCurrency, 2) }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('purchaseOrder.expectedDelivery') }}</div>
+              <div class="info-value">{{ formatDate(purchaseOrder.expected_delivery_date) }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('purchaseOrder.createdDate') }}</div>
+              <div class="info-value">{{ formatDate(purchaseOrder.created_date) }}</div>
+            </div>
+            <div class="info-item full-width">
+              <div class="info-label">{{ t('purchaseOrder.notes') }}</div>
+              <div class="info-value">{{ purchaseOrder.notes || t('purchaseOrder.noNotes') }}</div>
+            </div>
+          </div>
+        </template>
+
+        <!-- Create mode -->
+        <form v-else id="po-form" class="po-form" novalidate @submit.prevent="submit">
+          <div class="form-group">
+            <label class="form-label" for="po-supplier">{{ t('purchaseOrder.supplier') }}</label>
+            <input id="po-supplier" v-model="form.supplier_name" class="form-input" type="text"
+              :class="{ invalid: errors.supplier_name }" :placeholder="t('purchaseOrder.supplierPlaceholder')" />
+            <span v-if="errors.supplier_name" class="field-error">{{ errors.supplier_name }}</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="po-quantity">{{ t('purchaseOrder.quantity') }}</label>
+              <input id="po-quantity" v-model.number="form.quantity" class="form-input" type="number" min="1" step="1"
+                :class="{ invalid: errors.quantity }" />
+              <span v-if="errors.quantity" class="field-error">{{ errors.quantity }}</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="po-cost">{{ t('purchaseOrder.unitCost') }}</label>
+              <input id="po-cost" v-model.number="form.unit_cost" class="form-input" type="number" min="0" step="0.01"
+                :class="{ invalid: errors.unit_cost }" />
+              <span v-if="errors.unit_cost" class="field-error">{{ errors.unit_cost }}</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="po-date">{{ t('purchaseOrder.expectedDelivery') }}</label>
+            <input id="po-date" v-model="form.expected_delivery_date" class="form-input" type="date" :min="today"
+              :class="{ invalid: errors.expected_delivery_date }" />
+            <span v-if="errors.expected_delivery_date" class="field-error">{{ errors.expected_delivery_date }}</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="po-notes">{{ t('purchaseOrder.notes') }} <span class="optional">({{ t('purchaseOrder.optional') }})</span></label>
+            <textarea id="po-notes" v-model="form.notes" class="form-input" rows="3"></textarea>
+          </div>
+
+          <div v-if="submitError" class="error-message">{{ submitError }}</div>
+        </form>
       </div>
-    </Transition>
-  </Teleport>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" type="button" @click="close">{{ t('purchaseOrder.close') }}</button>
+        <button v-if="mode !== 'view'" class="btn-primary" type="submit" form="po-form" :disabled="submitting">
+          {{ submitting ? t('purchaseOrder.submitting') : t('purchaseOrder.submit') }}
+        </button>
+      </div>
+  </BaseModal>
 </template>
 
 <script>
+import BaseModal from './BaseModal.vue'
 import { ref, reactive, computed, watch } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
@@ -133,6 +121,7 @@ const getToday = () => {
 
 export default {
   name: 'PurchaseOrderModal',
+  components: { BaseModal },
   props: {
     isOpen: { type: Boolean, default: false },
     backlogItem: { type: Object, default: null },
@@ -263,65 +252,6 @@ export default {
 </script>
 
 <style scoped>
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-  padding: var(--space-4);
-}
-
-.modal-container {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
-  max-width: 600px;
-  width: 100%;
-  max-height: 90vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-6);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.modal-title {
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--color-text);
-  letter-spacing: -0.025em;
-}
-
-.close-button {
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: var(--space-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
-}
-
-.close-button:hover {
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-}
-
 .modal-body {
   flex: 1;
   overflow-y: auto;
@@ -523,24 +453,4 @@ textarea.form-input {
   cursor: not-allowed;
 }
 
-/* Modal transition animations */
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-
-.modal-enter-active .modal-container,
-.modal-leave-active .modal-container {
-  transition: transform 0.2s ease;
-}
-
-.modal-enter-from .modal-container,
-.modal-leave-to .modal-container {
-  transform: scale(0.95);
-}
 </style>

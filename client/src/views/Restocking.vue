@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { api } from '../api'
+import LoadError from '../components/LoadError.vue'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrencyWithDecimals } from '../utils/currency'
 
@@ -37,10 +38,10 @@ const formatDate = (value) => {
   })
 }
 
-const fetchRecommendations = async () => {
+const fetchRecommendations = async (options = {}) => {
   const id = ++requestId
   try {
-    const data = await api.getRestockRecommendations(budget.value)
+    const data = await api.getRestockRecommendations(budget.value, options)
     if (id !== requestId) return // stale response
     result.value = data
     error.value = null
@@ -53,9 +54,9 @@ const fetchRecommendations = async () => {
   }
 }
 
-const init = async () => {
+const init = async (options = {}) => {
   try {
-    const base = await api.getRestockRecommendations(0)
+    const base = await api.getRestockRecommendations(0, options)
     const full = Number(base.full_restock_cost) || 0
     sliderMax.value = Math.max(100, Math.ceil(full / 100) * 100)
     budget.value = Math.round(full / 2 / SLIDER_STEP) * SLIDER_STEP
@@ -66,7 +67,13 @@ const init = async () => {
     return
   }
   initialized = true
-  await fetchRecommendations()
+  await fetchRecommendations(options)
+}
+
+const retry = () => {
+  error.value = null
+  loading.value = true
+  return initialized ? fetchRecommendations({ fresh: true }) : init({ fresh: true })
 }
 
 watch(budget, () => {
@@ -115,7 +122,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="loading && !result" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error && !result" class="error">{{ error }}</div>
+    <LoadError v-else-if="error && !result" @retry="retry" />
     <div v-else>
       <div class="card budget-card">
         <div class="budget-row">
@@ -138,7 +145,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="error" class="error">{{ error }}</div>
+      <LoadError v-if="error" @retry="retry" />
 
       <div v-if="result" class="stats-grid">
         <div class="stat-card info">

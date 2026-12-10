@@ -1,99 +1,98 @@
 <template>
-  <Teleport to="body">
-    <Transition name="modal">
-      <div v-if="isOpen && product" class="modal-overlay" @click="close">
-        <div class="modal-container" @click.stop>
-          <div class="modal-header">
-            <h3 class="modal-title">Product Details</h3>
-            <button class="close-button" @click="close">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
+  <BaseModal
+    :show="Boolean(isOpen && product)"
+    :title="t('detailModals.product.title')"
+    max-width="700px"
+    @close="close"
+  >
+      <div class="modal-body">
+        <div class="product-header">
+          <div class="product-icon">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+              <rect x="8" y="12" width="32" height="28" rx="2" stroke="currentColor" stroke-width="2.5"/>
+              <path d="M16 8V16M32 8V16M8 20H40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="product-title-section">
+            <h4 class="product-name">{{ translateProductName(product.name) }}</h4>
+            <div class="product-sku">{{ t('detailModals.sku') }}: {{ product.sku }}</div>
+          </div>
+          <span class="stock-badge" :class="getStockBadgeClass(product.stockLevel)">
+            {{ translateStockLevel(product.stockLevel) }}
+          </span>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">{{ t('detailModals.category') }}</div>
+            <div class="info-value">{{ translateCategory(product.category) }}</div>
           </div>
 
-          <div class="modal-body">
-            <div class="product-header">
-              <div class="product-icon">
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <rect x="8" y="12" width="32" height="28" rx="2" stroke="currentColor" stroke-width="2.5"/>
-                  <path d="M16 8V16M32 8V16M8 20H40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <div class="product-title-section">
-                <h4 class="product-name">{{ product.name }}</h4>
-                <div class="product-sku">SKU: {{ product.sku }}</div>
-              </div>
-              <span class="stock-badge" :class="getStockBadgeClass(product.stockLevel)">
-                {{ product.stockLevel }}
+          <div class="info-item">
+            <div class="info-label">{{ t('detailModals.warehouse') }}</div>
+            <div class="info-value">{{ translateWarehouse(product.warehouse) }}</div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-label">{{ t('detailModals.product.unitsOrdered') }}</div>
+            <div class="info-value">{{ product.unitsOrdered }}</div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-label">{{ t('detailModals.product.totalRevenue') }}</div>
+            <div class="info-value">{{ formatMoney(product.revenue, 2) }}</div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-label">{{ t('detailModals.product.currentStock') }}</div>
+            <div class="info-value">{{ formatUnits(product.quantityOnHand) }}</div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-label">{{ t('detailModals.product.reorderPoint') }}</div>
+            <div class="info-value">{{ formatUnits(product.reorderPoint) }}</div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-label">{{ t('detailModals.product.firstOrderDate') }}</div>
+            <div class="info-value">{{ formatDate(product.firstOrderDate) }}</div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-label">{{ t('detailModals.product.stockStatus') }}</div>
+            <div class="info-value">
+              <span :class="['badge', getStockBadgeClass(product.stockLevel)]">
+                {{ translateStockLevel(product.stockLevel) }}
               </span>
             </div>
-
-            <div class="info-grid">
-              <div class="info-item">
-                <div class="info-label">Category</div>
-                <div class="info-value">{{ product.category }}</div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-label">Warehouse</div>
-                <div class="info-value">{{ product.warehouse }}</div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-label">Units Ordered</div>
-                <div class="info-value">{{ product.unitsOrdered }}</div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-label">Total Revenue</div>
-                <div class="info-value">{{ currencySymbol }}{{ product.revenue.toLocaleString() }}</div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-label">Current Stock</div>
-                <div class="info-value">{{ product.quantityOnHand }} units</div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-label">Reorder Point</div>
-                <div class="info-value">{{ product.reorderPoint }} units</div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-label">First Order Date</div>
-                <div class="info-value">{{ formatDate(product.firstOrderDate) }}</div>
-              </div>
-
-              <div class="info-item">
-                <div class="info-label">Stock Status</div>
-                <div class="info-value">
-                  <span :class="['badge', getStockBadgeClass(product.stockLevel)]">
-                    {{ product.stockLevel }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button class="btn-secondary" @click="close">Close</button>
           </div>
         </div>
       </div>
-    </Transition>
-  </Teleport>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" @click="close">{{ t('common.close') }}</button>
+      </div>
+  </BaseModal>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import BaseModal from './BaseModal.vue'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrencyWithDecimals } from '../utils/currency'
+import { formatDate as formatLocaleDate } from '../utils/date'
 
-const { currentCurrency } = useI18n()
+const { t, currentCurrency, translateProductName, translateWarehouse, translateCategory } = useI18n()
 
-const currencySymbol = computed(() => {
-  return currentCurrency.value === 'JPY' ? '¥' : '$'
-})
+const formatUnits = (n) =>
+  n === null || n === undefined ? '-' : t('detailModals.units', { count: n })
+
+const translateStockLevel = (level) => {
+  const keys = { 'In Stock': 'status.inStock', 'Low Stock': 'status.lowStock', 'Out of Stock': 'detailModals.product.outOfStock' }
+  return keys[level] ? t(keys[level]) : level
+}
+
+const formatMoney = (amount, decimals = 2) =>
+  formatCurrencyWithDecimals(Number(amount) || 0, currentCurrency.value, decimals)
 
 const props = defineProps({
   isOpen: {
@@ -112,15 +111,8 @@ const close = () => {
   emit('close')
 }
 
-const formatDate = (dateString) => {
-  if (!dateString) return 'N/A'
-  const date = new Date(dateString)
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
-}
+const formatDate = (dateString) =>
+  dateString ? formatLocaleDate(dateString, { year: 'numeric', month: 'long', day: 'numeric' }) : t('detailModals.na')
 
 const getStockBadgeClass = (stockLevel) => {
   if (stockLevel === 'In Stock') return 'success'
@@ -131,65 +123,6 @@ const getStockBadgeClass = (stockLevel) => {
 </script>
 
 <style scoped>
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-  padding: var(--space-4);
-}
-
-.modal-container {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
-  max-width: 700px;
-  width: 100%;
-  max-height: 90vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-6);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.modal-title {
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--color-text);
-  letter-spacing: -0.025em;
-}
-
-.close-button {
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: var(--space-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
-}
-
-.close-button:hover {
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-}
-
 .modal-body {
   flex: 1;
   overflow-y: auto;
@@ -312,24 +245,4 @@ const getStockBadgeClass = (stockLevel) => {
   border-color: var(--color-border-strong);
 }
 
-/* Modal transition animations */
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-
-.modal-enter-active .modal-container,
-.modal-leave-active .modal-container {
-  transition: transform 0.2s ease;
-}
-
-.modal-enter-from .modal-container,
-.modal-leave-to .modal-container {
-  transform: scale(0.95);
-}
 </style>

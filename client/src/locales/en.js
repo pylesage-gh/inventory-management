@@ -365,7 +365,22 @@ export default {
     priority: 'Priority',
     dueDate: 'Due Date',
     addTask: 'Add Task',
-    noTasks: 'No tasks yet. Add your first task above!'
+    noTasks: 'No tasks yet. Add your first task above!',
+    deleteTask: 'Delete task',
+    deleted: 'Task deleted',
+    undo: 'Undo',
+    today: 'today',
+    tomorrow: 'tomorrow',
+    yesterday: 'yesterday',
+    daysAgo: '{count} days ago',
+    inDays: 'in {count} days',
+    statusCompleted: 'Completed',
+    statusOverdue: 'Overdue',
+    statusDueSoon: 'Due Soon',
+    statusUpcoming: 'Upcoming',
+    errorAdd: 'Could not add the task. Please try again.',
+    errorToggle: 'Could not update the task. Please try again.',
+    errorDelete: 'Could not delete the task. Please try again.'
   },
 
   // Purchase Orders
@@ -410,6 +425,129 @@ export default {
     english: 'English',
     japanese: 'Japanese',
     selectLanguage: 'Select Language'
+  },
+
+  // Detail modals
+  detailModals: {
+    na: 'N/A',
+    sku: 'SKU',
+    units: '{count} units',
+    days: '{count} days',
+    category: 'Category',
+    warehouse: 'Warehouse',
+    status: 'Status',
+    backlog: {
+      title: 'Inventory Shortage Details',
+      priority: '{priority} Priority',
+      shortageAmount: 'Shortage Amount',
+      daysDelayed: 'Days Delayed',
+      orderId: 'Order ID',
+      itemSku: 'Item SKU',
+      quantityNeeded: 'Quantity Needed',
+      quantityAvailable: 'Quantity Available',
+      expectedDate: 'Expected Date',
+      backordered: 'Backordered'
+    },
+    inventory: {
+      title: 'Inventory Item Details',
+      quantityOnHand: 'Quantity on Hand',
+      stockLevel: 'Stock Level',
+      vsReorder: 'vs. reorder point',
+      location: 'Location',
+      reorderPoint: 'Reorder Point',
+      unitsRemaining: 'Units Remaining',
+      unitCost: 'Unit Cost',
+      totalValue: 'Total Value'
+    },
+    product: {
+      title: 'Product Details',
+      unitsOrdered: 'Units Ordered',
+      totalRevenue: 'Total Revenue',
+      currentStock: 'Current Stock',
+      reorderPoint: 'Reorder Point',
+      firstOrderDate: 'First Order Date',
+      stockStatus: 'Stock Status',
+      outOfStock: 'Out of Stock'
+    },
+    cost: {
+      title: '{month} Cost Breakdown',
+      totalCosts: 'Total Costs',
+      procurement: 'Procurement',
+      operational: 'Operational',
+      labor: 'Labor',
+      overhead: 'Overhead',
+      ofTotal: '{percent}% of total'
+    }
+  },
+
+  // Reports
+  reports: {
+    title: 'Performance Reports',
+    subtitle: 'View quarterly performance metrics and monthly trends',
+    loadError: 'Failed to load reports. Please try again.',
+    empty: 'No orders match the selected filters.',
+    quarterly: {
+      title: 'Quarterly Performance',
+      quarter: 'Quarter',
+      totalOrders: 'Total Orders',
+      totalRevenue: 'Total Revenue',
+      avgOrderValue: 'Avg Order Value',
+      fulfillmentRate: 'Fulfillment Rate'
+    },
+    trend: {
+      title: 'Monthly Revenue Trend',
+      chartLabel: 'Bar chart of monthly revenue: {summary}'
+    },
+    mom: {
+      title: 'Month-over-Month Analysis',
+      month: 'Month',
+      orders: 'Orders',
+      revenue: 'Revenue',
+      change: 'Change',
+      growthRate: 'Growth Rate'
+    },
+    stats: {
+      totalRevenue: 'Total Revenue (selected period)',
+      avgMonthlyRevenue: 'Avg Monthly Revenue',
+      totalOrders: 'Total Orders (selected period)',
+      bestQuarter: 'Best Performing Quarter'
+    }
+  },
+
+  // Errors
+  errors: {
+    loadFailed: "Couldn't load data. Check your connection and try again.",
+    retry: 'Retry'
+  },
+
+  // View-specific strings
+  views: {
+    dashboard: {
+      actions: 'Actions'
+    },
+    spending: {
+      transactionDetails: 'Transaction Details'
+    },
+    backlog: {
+      title: 'Backlog Management',
+      description: 'Track and resolve inventory shortages',
+      highPriority: 'High Priority',
+      mediumPriority: 'Medium Priority',
+      lowPriority: 'Low Priority',
+      totalItems: 'Total Backlog Items',
+      items: 'Backlog Items',
+      empty: 'No backlog items - all orders can be fulfilled!',
+      orderId: 'Order ID',
+      sku: 'SKU',
+      itemName: 'Item Name',
+      quantityNeeded: 'Quantity Needed',
+      quantityAvailable: 'Quantity Available',
+      shortage: 'Shortage',
+      daysDelayed: 'Days Delayed',
+      priority: 'Priority',
+      unitsShort: 'units short',
+      days: 'days'
+    }
   },
 
   // Common

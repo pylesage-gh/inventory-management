@@ -4,9 +4,7 @@
       <h2>{{ t('dashboard.title') }}</h2>
     </div>
 
-    <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <AsyncContent :loading="loading" :error="error" @retry="loadData({ fresh: true })">
       <!-- Key Performance Indicators -->
       <div class="kpi-section">
         <h3 class="section-title">{{ t('dashboard.kpi.title') }}</h3>
@@ -180,30 +178,36 @@
                   <th>{{ t('dashboard.inventoryShortages.shortage') }}</th>
                   <th>{{ t('dashboard.inventoryShortages.daysDelayed') }}</th>
                   <th>{{ t('dashboard.inventoryShortages.priority') }}</th>
-                  <th>Actions</th>
+                  <th>{{ t('views.dashboard.actions') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr
                   v-for="item in backlogItems"
                   :key="item.id"
+                  class="backlog-row"
+                  @click="showBacklogDetail(item)"
                 >
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;"><strong>{{ item.order_id }}</strong></td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;"><strong>{{ item.item_sku }}</strong></td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ translateProductName(item.item_name) }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ item.quantity_needed }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ item.quantity_available }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
+                  <td>
+                    <button type="button" class="row-link" :aria-label="`${t('common.viewDetails')}: ${item.order_id} ${item.item_sku}`" @click.stop="showBacklogDetail(item)">
+                      <strong>{{ item.order_id }}</strong>
+                    </button>
+                  </td>
+                  <td><strong>{{ item.item_sku }}</strong></td>
+                  <td>{{ translateProductName(item.item_name) }}</td>
+                  <td>{{ item.quantity_needed }}</td>
+                  <td>{{ item.quantity_available }}</td>
+                  <td>
                     <span class="badge danger">
                       {{ Math.abs(item.quantity_needed - item.quantity_available) }} {{ t('dashboard.inventoryShortages.unitsShort') }}
                     </span>
                   </td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
+                  <td>
                     <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b', fontWeight: 600 }">
                       {{ item.days_delayed }} {{ t('dashboard.inventoryShortages.days') }}
                     </span>
                   </td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
+                  <td>
                     <span :class="['badge', item.priority]">
                       {{ translatePriority(item.priority) }}
                     </span>
@@ -253,7 +257,12 @@
                   v-for="item in topProducts"
                   :key="item.sku"
                   class="clickable-row"
+                  tabindex="0"
+                  role="button"
+                  :aria-label="`${t('common.viewDetails')}: ${item.sku} ${translateProductName(item.name)}`"
                   @click="showProductDetail(item)"
+                  @keydown.enter.self.prevent="showProductDetail(item)"
+                  @keydown.space.self.prevent="showProductDetail(item)"
                 >
                   <td><strong>{{ translateProductName(item.name) }}</strong></td>
                   <td>{{ item.sku }}</td>
@@ -272,7 +281,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </AsyncContent>
 
     <ProductDetailModal
       :is-open="showProductModal"
@@ -297,8 +306,9 @@
 </template>
 
 <script>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, shallowRef, onMounted, computed, watch } from 'vue'
 import { api } from '../api'
+import AsyncContent from '../components/AsyncContent.vue'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency } from '../utils/currency'
@@ -309,6 +319,7 @@ import PurchaseOrderModal from '../components/PurchaseOrderModal.vue'
 export default {
   name: 'Dashboard',
   components: {
+    AsyncContent,
     ProductDetailModal,
     BacklogDetailModal,
     PurchaseOrderModal,
@@ -318,8 +329,8 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const summary = ref({})
-    const allOrders = ref([])
-    const inventoryItems = ref([])
+    const allOrders = shallowRef([])
+    const inventoryItems = shallowRef([])
 
     // Modal state
     const showProductModal = ref(false)
@@ -513,7 +524,9 @@ export default {
                 name: item.name,
                 sku: sku,
                 category: invItem?.category || 'Unknown',
-                warehouse: invItem?.warehouse || 'Unknown',
+                warehouse: invItem?.location || 'Unknown',
+                quantityOnHand: invItem?.quantity_on_hand,
+                reorderPoint: invItem?.reorder_point,
                 unitsOrdered: 0,
                 revenue: 0,
                 stockLevel: invItem ? (invItem.quantity_on_hand > invItem.reorder_point ? 'In Stock' : 'Low Stock') : 'Unknown',
@@ -560,26 +573,34 @@ export default {
       return allBacklogItems.value.filter(b => validSkus.has(b.item_sku))
     })
 
-    const loadData = async () => {
+    let latestRequestId = 0
+
+    const loadData = async (options = {}) => {
+      const requestId = ++latestRequestId
       try {
         loading.value = true
+        error.value = null
         const filters = getCurrentFilters()
 
         const [summaryData, ordersData, inventoryData, backlogData] = await Promise.all([
-          api.getDashboardSummary(filters),
-          api.getOrders(filters),
-          api.getInventory(filters),
-          api.getBacklog()
+          api.getDashboardSummary(filters, options),
+          api.getOrders(filters, options),
+          api.getInventory(filters, options),
+          api.getBacklog(options)
         ])
+
+        if (requestId !== latestRequestId) return // stale response
 
         summary.value = summaryData
         allOrders.value = ordersData
         inventoryItems.value = inventoryData
         allBacklogItems.value = backlogData
       } catch (err) {
-        error.value = 'Failed to load dashboard data: ' + err.message
+        if (requestId !== latestRequestId) return
+        console.error('Load error:', err)
+        error.value = t('errors.loadFailed')
       } finally {
-        loading.value = false
+        if (requestId === latestRequestId) loading.value = false
       }
     }
 
@@ -684,6 +705,7 @@ export default {
     return {
       t,
       loading,
+      loadData,
       error,
       summary,
       ordersData,
@@ -1122,6 +1144,28 @@ export default {
 
 .clickable-row:hover {
   background: var(--color-primary-soft) !important;
+}
+
+.clickable-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.backlog-row { cursor: pointer; }
+
+.row-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* Tasks Card Styles */
