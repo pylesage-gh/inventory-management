@@ -4,6 +4,7 @@ export default {
     overview: 'Overview',
     inventory: 'Inventory',
     orders: 'Orders',
+    restocking: 'Restocking',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
     companyName: 'Catalyst Components',
@@ -198,8 +199,63 @@ export default {
     allMonths: 'All Months'
   },
 
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Choose a budget and place a restock order for the items with the highest demand gap.',
+    budget: 'Budget',
+    budgetSlider: 'Restocking budget',
+    recommendedTotal: 'Recommended Total',
+    remainingBudget: 'Remaining Budget',
+    itemsRecommended: 'Items Recommended',
+    fullyFunded: '{count} fully funded',
+    recommendations: 'Recommendations',
+    emptyTitle: 'No items fit this budget',
+    emptyDescription: 'Increase the budget to see restocking recommendations.',
+    table: {
+      sku: 'SKU',
+      item: 'Item',
+      trend: 'Trend',
+      demandGap: 'Demand Gap',
+      recommendedQty: 'Recommended Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time',
+      funding: 'Funding'
+    },
+    funded: {
+      full: 'Full',
+      partial: 'Partial'
+    },
+    days: '{count} days',
+    placeOrder: 'Place Order',
+    placingOrder: 'Placing order...',
+    loadError: 'Failed to load recommendations',
+    submitError: 'Failed to place order',
+    confirmation: {
+      title: 'Order submitted',
+      message: 'Order {orderNumber} has been submitted. Expected delivery: {date}.',
+      viewInOrders: 'View in Orders',
+      dismiss: 'Dismiss'
+    },
+    submittedOrders: {
+      title: 'Submitted Orders',
+      empty: 'No restocking orders have been submitted yet.',
+      loadError: 'Failed to load submitted orders',
+      orderNumber: 'Order Number',
+      submitted: 'Submitted',
+      items: 'Items',
+      totalCost: 'Total Cost',
+      leadTime: 'Lead Time',
+      expectedDelivery: 'Expected Delivery',
+      status: 'Status',
+      itemsCount: '{count} items'
+    }
+  },
+
   // Statuses
   status: {
+    submitted: 'Submitted',
     delivered: 'Delivered',
     shipped: 'Shipped',
     processing: 'Processing',

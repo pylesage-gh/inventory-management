@@ -1,0 +1,377 @@
+<script setup>
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { api } from '../api'
+import { useI18n } from '../composables/useI18n'
+import { formatCurrencyWithDecimals } from '../utils/currency'
+
+const { t, currentLocale, currentCurrency, translateProductName } = useI18n()
+
+const DEBOUNCE_MS = 200
+const SLIDER_STEP = 10
+
+const budget = ref(0)
+const sliderMax = ref(0)
+const result = ref(null)
+const loading = ref(true)
+const error = ref(null)
+const submitting = ref(false)
+const submitError = ref(null)
+const confirmation = ref(null)
+
+let debounceTimer = null
+let requestId = 0
+let initialized = false
+
+const items = computed(() => result.value?.items ?? [])
+const fullyFundedCount = computed(() => items.value.filter(i => i.fully_funded).length)
+const canSubmit = computed(() => items.value.length > 0 && !submitting.value && !loading.value)
+
+const money = (amount, decimals = 2) =>
+  formatCurrencyWithDecimals(Number(amount) || 0, currentCurrency.value, decimals)
+
+const formatDate = (value) => {
+  const date = new Date(value)
+  if (isNaN(date.getTime())) return '-'
+  return date.toLocaleDateString(currentLocale.value === 'ja' ? 'ja-JP' : 'en-US', {
+    year: 'numeric', month: 'short', day: 'numeric'
+  })
+}
+
+const fetchRecommendations = async () => {
+  const id = ++requestId
+  try {
+    const data = await api.getRestockRecommendations(budget.value)
+    if (id !== requestId) return // stale response
+    result.value = data
+    error.value = null
+  } catch (err) {
+    if (id !== requestId) return
+    error.value = t('restocking.loadError')
+    console.error('Restocking load error:', err)
+  } finally {
+    if (id === requestId) loading.value = false
+  }
+}
+
+const init = async () => {
+  try {
+    const base = await api.getRestockRecommendations(0)
+    const full = Number(base.full_restock_cost) || 0
+    sliderMax.value = Math.max(100, Math.ceil(full / 100) * 100)
+    budget.value = Math.round(full / 2 / SLIDER_STEP) * SLIDER_STEP
+  } catch (err) {
+    error.value = t('restocking.loadError')
+    console.error('Restocking init error:', err)
+    loading.value = false
+    return
+  }
+  initialized = true
+  await fetchRecommendations()
+}
+
+watch(budget, () => {
+  if (!initialized) return
+  confirmation.value = null
+  submitError.value = null
+  clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(fetchRecommendations, DEBOUNCE_MS)
+})
+
+const placeOrder = async () => {
+  if (!canSubmit.value) return
+  submitting.value = true
+  submitError.value = null
+  confirmation.value = null
+  // Submit exactly the displayed plan: cancel any pending/in-flight refresh and
+  // use the budget the plan was computed for (the slider may have moved since).
+  clearTimeout(debounceTimer)
+  requestId++
+  try {
+    confirmation.value = await api.createRestockOrder({
+      budget: result.value.budget,
+      items: items.value.map(i => ({ item_sku: i.item_sku, quantity: i.recommended_quantity }))
+    })
+  } catch (err) {
+    const detail = err.response?.data?.detail
+    submitError.value = typeof detail === 'string' ? detail : t('restocking.submitError')
+    console.error('Restock order error:', err)
+  } finally {
+    submitting.value = false
+  }
+}
+
+onMounted(init)
+onBeforeUnmount(() => {
+  clearTimeout(debounceTimer)
+  requestId++
+})
+</script>
+
+<template>
+  <div class="restocking">
+    <div class="page-header">
+      <h2>{{ t('restocking.title') }}</h2>
+      <p>{{ t('restocking.description') }}</p>
+    </div>
+
+    <div v-if="loading && !result" class="loading">{{ t('common.loading') }}</div>
+    <div v-else-if="error && !result" class="error">{{ error }}</div>
+    <div v-else>
+      <div class="card budget-card">
+        <div class="budget-row">
+          <label for="budget-slider" class="budget-label">{{ t('restocking.budget') }}</label>
+          <span class="budget-value">{{ money(budget, 0) }}</span>
+        </div>
+        <input
+          id="budget-slider"
+          v-model.number="budget"
+          type="range"
+          min="0"
+          :max="sliderMax"
+          :step="SLIDER_STEP"
+          class="budget-slider"
+          :aria-label="t('restocking.budgetSlider')"
+        />
+        <div class="slider-scale">
+          <span>{{ money(0, 0) }}</span>
+          <span>{{ money(sliderMax, 0) }}</span>
+        </div>
+      </div>
+
+      <div v-if="error" class="error">{{ error }}</div>
+
+      <div v-if="result" class="stats-grid">
+        <div class="stat-card info">
+          <div class="stat-label">{{ t('restocking.budget') }}</div>
+          <div class="stat-value">{{ money(result.budget) }}</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-label">{{ t('restocking.recommendedTotal') }}</div>
+          <div class="stat-value">{{ money(result.total_cost) }}</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-label">{{ t('restocking.remainingBudget') }}</div>
+          <div class="stat-value">{{ money(result.remaining_budget) }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">{{ t('restocking.itemsRecommended') }}</div>
+          <div class="stat-value">{{ items.length }}</div>
+          <div class="stat-sub">{{ t('restocking.fullyFunded', { count: fullyFundedCount }) }}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header header-with-action">
+          <h3 class="card-title">{{ t('restocking.recommendations') }} ({{ items.length }})</h3>
+          <button
+            type="button"
+            class="place-order-btn"
+            :disabled="!canSubmit"
+            @click="placeOrder"
+          >
+            {{ submitting ? t('restocking.placingOrder') : t('restocking.placeOrder') }}
+          </button>
+        </div>
+
+        <div v-if="submitError" class="notice notice-error" role="alert">{{ submitError }}</div>
+        <div v-if="confirmation" class="notice notice-success" role="status">
+          <div>
+            <strong>{{ t('restocking.confirmation.title') }}</strong>
+            <p>
+              {{ t('restocking.confirmation.message', {
+                orderNumber: confirmation.order_number,
+                date: formatDate(confirmation.expected_delivery)
+              }) }}
+            </p>
+          </div>
+          <div class="notice-actions">
+            <router-link to="/orders" class="link-btn">{{ t('restocking.confirmation.viewInOrders') }}</router-link>
+            <button type="button" class="link-btn plain" @click="confirmation = null">
+              {{ t('restocking.confirmation.dismiss') }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="items.length === 0" class="empty-state">
+          <strong>{{ t('restocking.emptyTitle') }}</strong>
+          <p>{{ t('restocking.emptyDescription') }}</p>
+        </div>
+        <div v-else class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ t('restocking.table.sku') }}</th>
+                <th>{{ t('restocking.table.item') }}</th>
+                <th>{{ t('restocking.table.trend') }}</th>
+                <th class="num">{{ t('restocking.table.demandGap') }}</th>
+                <th class="num">{{ t('restocking.table.recommendedQty') }}</th>
+                <th class="num">{{ t('restocking.table.unitCost') }}</th>
+                <th class="num">{{ t('restocking.table.lineTotal') }}</th>
+                <th class="num">{{ t('restocking.table.leadTime') }}</th>
+                <th>{{ t('restocking.table.funding') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in items" :key="item.item_sku">
+                <td><strong>{{ item.item_sku }}</strong></td>
+                <td>{{ translateProductName(item.item_name) }}</td>
+                <td>
+                  <span :class="['badge', item.trend]">{{ t(`trends.${item.trend}`) }}</span>
+                </td>
+                <td class="num">{{ item.demand_gap.toLocaleString() }}</td>
+                <td class="num"><strong>{{ item.recommended_quantity.toLocaleString() }}</strong></td>
+                <td class="num">{{ money(item.unit_cost) }}</td>
+                <td class="num"><strong>{{ money(item.line_total) }}</strong></td>
+                <td class="num">{{ t('restocking.days', { count: item.lead_time_days }) }}</td>
+                <td>
+                  <span :class="['badge', item.fully_funded ? 'success' : 'warning']">
+                    {{ item.fully_funded ? t('restocking.funded.full') : t('restocking.funded.partial') }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.budget-card {
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.budget-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.75rem;
+}
+
+.budget-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.budget-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.budget-slider {
+  width: 100%;
+  accent-color: #0f172a;
+  cursor: pointer;
+}
+
+.slider-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.25rem;
+}
+
+.stat-sub {
+  font-size: 0.813rem;
+  color: #64748b;
+  margin-top: 0.25rem;
+}
+
+.header-with-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.place-order-btn {
+  background: #0f172a;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.place-order-btn:hover:not(:disabled) {
+  background: #1e293b;
+}
+
+.place-order-btn:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.num {
+  text-align: right;
+}
+
+.notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 1.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 0.875rem;
+}
+
+.notice p {
+  margin: 0.25rem 0 0;
+}
+
+.notice-success {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.notice-error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.notice-actions {
+  display: flex;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+
+.link-btn {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.link-btn.plain {
+  color: #64748b;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: #64748b;
+}
+
+.empty-state strong {
+  color: #0f172a;
+}
+</style>
