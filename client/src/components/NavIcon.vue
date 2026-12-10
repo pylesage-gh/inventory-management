@@ -10,6 +10,7 @@ const ICONS = {
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   finance: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
   reports: '<path d="M3 21h18"/><path d="M6 17v-6M11 17V5M16 17v-9M21 17v-3"/>',
+  alert: '<path d="M12 3L2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/>',
   collapse: '<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>',
   expand: '<path d="M13 7l5 5-5 5M6 7l5 5-5 5"/>',
   dot: '<circle cx="12" cy="12" r="3"/>'

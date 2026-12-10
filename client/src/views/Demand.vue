@@ -5,9 +5,7 @@
       <p>{{ t('demand.description') }}</p>
     </div>
 
-    <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <AsyncContent :loading="loading" :error="error" @retry="loadForecasts({ fresh: true })">
       <div class="demand-trend-cards">
         <div class="trend-card increasing-card">
           <div class="trend-header">
@@ -106,18 +104,20 @@
           </table>
         </div>
       </div>
-    </div>
+    </AsyncContent>
   </div>
 </template>
 
 <script>
 import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
+import AsyncContent from '../components/AsyncContent.vue'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 
 export default {
   name: 'Demand',
+  components: { AsyncContent },
   setup() {
     const { t } = useI18n()
     const loading = ref(true)
@@ -139,25 +139,33 @@ export default {
       return allForecasts.value.filter(f => validSkus.has(f.item_sku))
     })
 
-    const loadForecasts = async () => {
+    let latestRequestId = 0
+
+    const loadForecasts = async (options = {}) => {
+      const requestId = ++latestRequestId
       try {
         loading.value = true
+        error.value = null
         const filters = getCurrentFilters()
 
         const [forecastsData, inventoryData] = await Promise.all([
-          api.getDemandForecasts(),
+          api.getDemandForecasts(options),
           api.getInventory({
             warehouse: filters.warehouse,
             category: filters.category
-          })
+          }, options)
         ])
+
+        if (requestId !== latestRequestId) return // stale response
 
         allForecasts.value = forecastsData
         inventoryItems.value = inventoryData
       } catch (err) {
-        error.value = 'Failed to load demand forecasts: ' + err.message
+        if (requestId !== latestRequestId) return
+        console.error('Load error:', err)
+        error.value = t('errors.loadFailed')
       } finally {
-        loading.value = false
+        if (requestId === latestRequestId) loading.value = false
       }
     }
 
@@ -212,6 +220,7 @@ export default {
     return {
       t,
       loading,
+      loadForecasts,
       error,
       forecasts,
       getForecastsByTrend,

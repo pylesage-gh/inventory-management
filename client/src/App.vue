@@ -25,7 +25,8 @@
     <TasksModal
       :is-open="showTasks"
       :tasks="tasks"
-      @close="showTasks = false"
+      :error="taskError"
+      @close="showTasks = false; taskError = ''"
       @add-task="addTask"
       @delete-task="deleteTask"
       @toggle-task="toggleTask"
@@ -61,6 +62,7 @@ export default {
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
     const apiTasks = ref([])
+    const taskError = ref('')
 
     // Merge mock tasks from currentUser with API tasks
     const tasks = computed(() => {
@@ -76,16 +78,19 @@ export default {
     }
 
     const addTask = async (taskData) => {
+      taskError.value = ''
       try {
         const newTask = await api.createTask(taskData)
         // Add new task to the beginning of the array
         apiTasks.value.unshift(newTask)
       } catch (err) {
         console.error('Failed to add task:', err)
+        taskError.value = t('tasks.errorAdd')
       }
     }
 
     const deleteTask = async (taskId) => {
+      taskError.value = ''
       try {
         // Check if it's a mock task (from currentUser)
         const isMockTask = currentUser.value.tasks.some(t => t.id === taskId)
@@ -103,10 +108,12 @@ export default {
         }
       } catch (err) {
         console.error('Failed to delete task:', err)
+        taskError.value = t('tasks.errorDelete')
       }
     }
 
     const toggleTask = async (taskId) => {
+      taskError.value = ''
       try {
         // Check if it's a mock task (from currentUser)
         const mockTask = currentUser.value.tasks.find(t => t.id === taskId)
@@ -124,6 +131,7 @@ export default {
         }
       } catch (err) {
         console.error('Failed to toggle task:', err)
+        taskError.value = t('tasks.errorToggle')
       }
     }
 
@@ -133,6 +141,7 @@ export default {
       t,
       showProfileDetails,
       showTasks,
+      taskError,
       tasks,
       addTask,
       deleteTask,

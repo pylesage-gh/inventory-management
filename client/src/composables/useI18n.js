@@ -10,6 +10,7 @@ const translations = {
 // Load saved locale from localStorage, default to 'en'
 const savedLocale = localStorage.getItem('app-locale') || 'en'
 const currentLocale = ref(savedLocale)
+if (typeof document !== 'undefined') document.documentElement.lang = savedLocale
 
 // Currency is automatically set based on locale (en -> USD, ja -> JPY)
 const currentCurrency = computed(() => {
@@ -61,6 +62,7 @@ export function useI18n() {
     if (translations[locale]) {
       currentLocale.value = locale
       localStorage.setItem('app-locale', locale)
+      document.documentElement.lang = locale
     }
   }
 
@@ -114,9 +116,22 @@ export function useI18n() {
     return warehouseName
   }
 
+  // Translate category names ("Circuit Boards" -> t('categories.circuitBoards'))
+  const translateCategory = (category) => {
+    const keyMap = {
+      'Circuit Boards': 'circuitBoards',
+      'Sensors': 'sensors',
+      'Actuators': 'actuators',
+      'Controllers': 'controllers',
+      'Power Supplies': 'powerSupplies'
+    }
+    return keyMap[category] ? t(`categories.${keyMap[category]}`) : category
+  }
+
   return {
     t,
     setLocale,
+    translateCategory,
     currentLocale: computed(() => currentLocale.value),
     currentCurrency,
     availableLocales,

@@ -1,7 +1,9 @@
+import os
 from datetime import date, datetime, timedelta
 from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, restocking_orders
@@ -25,10 +27,11 @@ def filter_by_month(items: list, month: Optional[str]) -> list:
         # Handle quarters
         if month in QUARTER_MAP:
             months = QUARTER_MAP[month]
-            return [item for item in items if any(m in item.get('order_date', '') for m in months)]
+            month_set = set(months)
+            return [item for item in items if item.get('order_date', '')[:7] in month_set]
     else:
-        # Direct month match
-        return [item for item in items if month in item.get('order_date', '')]
+        # Direct month match on the YYYY-MM prefix ('2' must not match '2025-02-12')
+        return [item for item in items if item.get('order_date', '')[:7] == month]
 
     return items
 
@@ -48,14 +51,33 @@ def apply_filters(items: list, warehouse: Optional[str] = None, category: Option
 
     return filtered
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 # CORS middleware
+# Only the Vite dev frontend may call the API from a browser. Override with a
+# comma-separated ALLOWED_ORIGINS env var when serving the frontend elsewhere.
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Content-Type"],
 )
+
+# Input bounds: reject absurd values with a 422 instead of overflowing into a 500
+# or letting the in-memory lists grow without limit.
+MAX_QUANTITY = 1_000_000
+MAX_MONEY = 1_000_000_000
+MAX_TASKS = 1000
+MAX_PAGE_SIZE = 1000
 
 # Data models
 class InventoryItem(BaseModel):
@@ -119,11 +141,11 @@ class PurchaseOrder(BaseModel):
 
 class CreatePurchaseOrderRequest(BaseModel):
     backlog_item_id: str
-    supplier_name: str = Field(min_length=1)
-    quantity: int = Field(gt=0)
-    unit_cost: float = Field(ge=0)
+    supplier_name: str = Field(min_length=1, max_length=200)
+    quantity: int = Field(gt=0, le=MAX_QUANTITY)
+    unit_cost: float = Field(ge=0, le=MAX_MONEY, allow_inf_nan=False)
     expected_delivery_date: date
-    notes: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=2000)
 
 class RestockRecommendation(BaseModel):
     item_sku: str
@@ -145,11 +167,11 @@ class RestockRecommendationResponse(BaseModel):
 
 class RestockOrderLine(BaseModel):
     item_sku: str
-    quantity: int = Field(gt=0)
+    quantity: int = Field(gt=0, le=MAX_QUANTITY)
 
 class CreateRestockOrderRequest(BaseModel):
-    budget: float = Field(ge=0)
-    items: List[RestockOrderLine] = Field(min_length=1)
+    budget: float = Field(ge=0, le=MAX_MONEY, allow_inf_nan=False)
+    items: List[RestockOrderLine] = Field(min_length=1, max_length=500)
 
 class RestockOrderItem(BaseModel):
     item_sku: str
@@ -239,12 +261,17 @@ def get_orders(
     warehouse: Optional[str] = None,
     category: Optional[str] = None,
     status: Optional[str] = None,
-    month: Optional[str] = None
+    month: Optional[str] = None,
+    limit: Optional[int] = Query(default=None, ge=1, le=MAX_PAGE_SIZE),
+    offset: int = Query(default=0, ge=0),
 ):
-    """Get all orders with optional filtering"""
+    """Get orders with optional filtering. Pass limit/offset to page through
+    large result sets; without limit, all matching orders are returned."""
     filtered_orders = apply_filters(orders, warehouse, category, status)
     filtered_orders = filter_by_month(filtered_orders, month)
-    return filtered_orders
+    if limit is None:
+        return filtered_orders[offset:]
+    return filtered_orders[offset:offset + limit]
 
 @app.get("/api/orders/{order_id}", response_model=Order)
 def get_order(order_id: str):
@@ -310,7 +337,7 @@ def create_purchase_order(request: CreatePurchaseOrderRequest):
     return po
 
 @app.get("/api/restocking/recommendations", response_model=RestockRecommendationResponse)
-def get_restock_recommendations(budget: float = Query(ge=0)):
+def get_restock_recommendations(budget: float = Query(ge=0, le=MAX_MONEY, allow_inf_nan=False)):
     """Recommend items to restock from the demand forecast within a budget"""
     return build_restock_recommendations(demand_forecasts, budget)
 
@@ -411,24 +438,54 @@ def get_recent_transactions():
     """Get recent transactions"""
     return recent_transactions
 
-@app.get("/api/reports/quarterly")
-def get_quarterly_reports():
-    """Get quarterly performance reports"""
+class QuarterlyReport(BaseModel):
+    quarter: str
+    total_orders: int
+    total_revenue: float
+    delivered_orders: int
+    avg_order_value: float
+    fulfillment_rate: float
+
+
+class MonthlyTrend(BaseModel):
+    month: str
+    order_count: int
+    revenue: float
+    delivered_count: int
+
+
+def filtered_report_orders(warehouse: Optional[str], category: Optional[str],
+                           status: Optional[str], month: Optional[str]) -> list:
+    """Orders matching the global filter bar, same semantics as /api/orders."""
+    filtered = apply_filters(orders, warehouse, category, status)
+    return filter_by_month(filtered, month)
+
+
+def quarter_for_date(order_date: str) -> Optional[str]:
+    """Map 'YYYY-MM-DD' to 'Qn-YYYY', or None if the date is malformed."""
+    try:
+        year, month = int(order_date[:4]), int(order_date[5:7])
+    except (ValueError, TypeError):
+        return None
+    if not 1 <= month <= 12:
+        return None
+    return f"Q{(month - 1) // 3 + 1}-{year}"
+
+
+@app.get("/api/reports/quarterly", response_model=List[QuarterlyReport])
+def get_quarterly_reports(
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    month: Optional[str] = None,
+):
+    """Get quarterly performance reports, honouring the global filters"""
     # Calculate quarterly statistics from orders
     quarters = {}
 
-    for order in orders:
-        order_date = order.get('order_date', '')
-        # Determine quarter
-        if '2025-01' in order_date or '2025-02' in order_date or '2025-03' in order_date:
-            quarter = 'Q1-2025'
-        elif '2025-04' in order_date or '2025-05' in order_date or '2025-06' in order_date:
-            quarter = 'Q2-2025'
-        elif '2025-07' in order_date or '2025-08' in order_date or '2025-09' in order_date:
-            quarter = 'Q3-2025'
-        elif '2025-10' in order_date or '2025-11' in order_date or '2025-12' in order_date:
-            quarter = 'Q4-2025'
-        else:
+    for order in filtered_report_orders(warehouse, category, status, month):
+        quarter = quarter_for_date(order.get('order_date', ''))
+        if quarter is None:
             continue
 
         if quarter not in quarters:
@@ -453,16 +510,21 @@ def get_quarterly_reports():
             data['fulfillment_rate'] = round((data['delivered_orders'] / data['total_orders']) * 100, 1)
         result.append(data)
 
-    # Sort by quarter
-    result.sort(key=lambda x: x['quarter'])
+    # Sort chronologically: 'Q1-2026' must come after 'Q4-2025'
+    result.sort(key=lambda x: (x['quarter'][3:], x['quarter'][:2]))
     return result
 
-@app.get("/api/reports/monthly-trends")
-def get_monthly_trends():
-    """Get month-over-month trends"""
+@app.get("/api/reports/monthly-trends", response_model=List[MonthlyTrend])
+def get_monthly_trends(
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    month: Optional[str] = None,
+):
+    """Get month-over-month trends, honouring the global filters"""
     months = {}
 
-    for order in orders:
+    for order in filtered_report_orders(warehouse, category, status, month):
         order_date = order.get('order_date', '')
         if not order_date:
             continue
@@ -491,9 +553,9 @@ def get_monthly_trends():
 
 # Tasks (in-memory, reset on server restart)
 class CreateTaskRequest(BaseModel):
-    title: str = Field(min_length=1)
+    title: str = Field(min_length=1, max_length=200)
     priority: Literal["high", "medium", "low"] = "medium"
-    dueDate: str
+    dueDate: date
 
 
 class Task(CreateTaskRequest):
@@ -520,7 +582,9 @@ def get_tasks():
 @app.post("/api/tasks", response_model=Task, status_code=201)
 def create_task(request: CreateTaskRequest):
     """Create a task; newest tasks come first"""
-    task = {"id": f"task-{uuid4().hex[:8]}", "status": "pending", **request.model_dump()}
+    if len(tasks) >= MAX_TASKS:
+        raise HTTPException(status_code=409, detail=f"Task limit of {MAX_TASKS} reached")
+    task = {"id": f"task-{uuid4().hex[:8]}", "status": "pending", **request.model_dump(mode="json")}
     tasks.insert(0, task)
     return task
 
@@ -543,4 +607,6 @@ def delete_task(task_id: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    # Bind to loopback by default so the unauthenticated API isn't exposed on
+    # the LAN. Set HOST=0.0.0.0 explicitly to opt in to network access.
+    uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"), port=8001)

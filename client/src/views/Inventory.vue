@@ -5,9 +5,7 @@
       <p>{{ t('inventory.description') }}</p>
     </div>
 
-    <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <AsyncContent :loading="loading" :error="error" @retry="loadInventory({ fresh: true })">
       <div class="card">
         <div class="card-header">
           <h3 class="card-title">{{ t('inventory.stockLevels') }} ({{ filteredItems.length }} {{ t('inventory.skus') }})</h3>
@@ -53,15 +51,20 @@
                 v-for="item in filteredItems"
                 :key="item.id"
                 class="clickable-row"
+                tabindex="0"
+                role="button"
+                :aria-label="`${t('common.viewDetails')}: ${item.sku} ${translateProductName(item.name)}`"
                 @click="showItemDetail(item)"
+                @keydown.enter.self.prevent="showItemDetail(item)"
+                @keydown.space.self.prevent="showItemDetail(item)"
               >
                 <td><strong>{{ item.sku }}</strong></td>
                 <td>{{ translateProductName(item.name) }}</td>
                 <td>{{ translateCategory(item.category) }}</td>
                 <td class="num"><strong>{{ item.quantity_on_hand }}</strong></td>
                 <td class="num">{{ item.reorder_point }}</td>
-                <td class="num">{{ currencySymbol }}{{ item.unit_cost.toFixed(2) }}</td>
-                <td class="num"><strong>{{ currencySymbol }}{{ (item.quantity_on_hand * item.unit_cost).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</strong></td>
+                <td class="num">{{ formatMoney(item.unit_cost, 2) }}</td>
+                <td class="num"><strong>{{ formatMoney(item.quantity_on_hand * item.unit_cost, 2) }}</strong></td>
                 <td>{{ translateWarehouse(item.location) }}</td>
                 <td>
                   <span :class="['badge', getStockStatusClass(item)]">
@@ -73,7 +76,7 @@
           </table>
         </div>
       </div>
-    </div>
+    </AsyncContent>
 
     <InventoryDetailModal
       :is-open="showItemModal"
@@ -86,21 +89,23 @@
 <script>
 import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
+import AsyncContent from '../components/AsyncContent.vue'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrencyWithDecimals } from '../utils/currency'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
 
 export default {
   name: 'Inventory',
   components: {
+    AsyncContent,
     InventoryDetailModal
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
 
-    const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
-    })
+    const formatMoney = (amount, decimals = 2) =>
+      formatCurrencyWithDecimals(Number(amount) || 0, currentCurrency.value, decimals)
 
     const loading = ref(true)
     const error = ref(null)
@@ -149,19 +154,27 @@ export default {
       })
     })
 
-    const loadInventory = async () => {
+    let latestRequestId = 0
+
+    const loadInventory = async (options = {}) => {
+      const requestId = ++latestRequestId
       try {
         loading.value = true
+        error.value = null
         const filters = getCurrentFilters()
         // Inventory doesn't support month/status filters, only warehouse and category
-        items.value = await api.getInventory({
+        const data = await api.getInventory({
           warehouse: filters.warehouse,
           category: filters.category
-        })
+        }, options)
+        if (requestId !== latestRequestId) return // stale response
+        items.value = data
       } catch (err) {
-        error.value = 'Failed to load inventory: ' + err.message
+        if (requestId !== latestRequestId) return
+        console.error('Load error:', err)
+        error.value = t('errors.loadFailed')
       } finally {
-        loading.value = false
+        if (requestId === latestRequestId) loading.value = false
       }
     }
 
@@ -206,6 +219,7 @@ export default {
     return {
       t,
       loading,
+      loadInventory,
       error,
       items,
       searchQuery,
@@ -216,7 +230,7 @@ export default {
       showItemModal,
       selectedItem,
       showItemDetail,
-      currencySymbol,
+      formatMoney,
       translateProductName,
       translateWarehouse
     }
@@ -303,5 +317,10 @@ export default {
 
 .clickable-row:hover {
   background: var(--color-primary-soft) !important;
+}
+
+.clickable-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 </style>

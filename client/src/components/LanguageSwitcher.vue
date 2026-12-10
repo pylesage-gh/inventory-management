@@ -1,9 +1,14 @@
 <template>
-  <div class="language-switcher">
+  <div ref="rootRef" class="language-switcher" @focusout="onFocusout">
     <button
+      ref="triggerRef"
+      type="button"
       class="language-button"
-      @click="toggleDropdown"
-      @blur="handleBlur"
+      aria-haspopup="menu"
+      :aria-expanded="isDropdownOpen"
+      :aria-label="languageNames[currentLocale] || currentLocale"
+      @click="toggle"
+      @keydown="onTriggerKeydown"
     >
       <svg
         width="20"
@@ -30,13 +35,16 @@
       </svg>
     </button>
 
-    <div v-if="isDropdownOpen" class="dropdown-menu">
+    <div v-if="isDropdownOpen" ref="menuRef" class="dropdown-menu" role="menu" @keydown="onMenuKeydown">
       <button
         v-for="locale in availableLocales"
         :key="locale"
+        type="button"
+        role="menuitemradio"
+        :aria-checked="currentLocale === locale"
         class="dropdown-item"
         :class="{ active: currentLocale === locale }"
-        @mousedown.prevent="selectLanguage(locale)"
+        @click="selectLanguage(locale)"
       >
         <span class="language-name">{{ getLanguageName(locale) }}</span>
         <svg
@@ -55,12 +63,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { useDropdownMenu } from '../composables/useDropdownMenu'
 import { useI18n } from '../composables/useI18n'
 
 const { currentLocale, setLocale, availableLocales, localeName } = useI18n()
 
-const isDropdownOpen = ref(false)
+const {
+  rootRef, triggerRef, menuRef, isOpen: isDropdownOpen,
+  close, toggle, onTriggerKeydown, onMenuKeydown, onFocusout
+} = useDropdownMenu()
 
 const languageNames = {
   en: 'English',
@@ -71,20 +82,9 @@ const getLanguageName = (locale) => {
   return languageNames[locale] || locale
 }
 
-const toggleDropdown = () => {
-  isDropdownOpen.value = !isDropdownOpen.value
-}
-
-const handleBlur = () => {
-  // Delay to allow mousedown events on dropdown items to fire first
-  setTimeout(() => {
-    isDropdownOpen.value = false
-  }, 200)
-}
-
 const selectLanguage = (locale) => {
   setLocale(locale)
-  isDropdownOpen.value = false
+  close(true)
 }
 </script>
 
@@ -105,6 +105,7 @@ const selectLanguage = (locale) => {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
+.language-button:focus-visible, .dropdown-item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .language-button:hover { background: var(--color-surface-muted); border-color: var(--color-border-strong); }
 .globe-icon { color: var(--color-text-muted); flex-shrink: 0; }
 .language-label { font-weight: var(--weight-medium); }
